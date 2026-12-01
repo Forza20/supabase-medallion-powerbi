@@ -100,8 +100,10 @@ question, and do not accept "an overview" as an answer:
 2. **Who takes that decision?** A role or a person, not "management".
 3. **What is compared against?** Previous period, target/budget, other segments, or a benchmark. A
    number with nothing to compare against does not support a decision.
+
 Write the answer in the first lines of `docs/model-decisions.md` (see the template above), then pick the
 project type below.
+
 - Options: A demo/reference project (static data, explainable numbers) · B template for real client
   projects (reusable, must fail loudly) · C production for one organisation (scheduled refresh, access
   control, monitoring).
