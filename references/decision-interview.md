@@ -73,6 +73,10 @@ agent session) knows why the numbers are what they are. Template:
 ```markdown
 # Model decisions
 
+**Decision the report changes:** <action it triggers>
+**Who decides:** <role or person>
+**Compared against:** <previous period / target / segments / benchmark>
+
 | # | Decision | Evidence | Choice | Consequence | Implemented |
 |---|---|---|---|---|---|
 | R1-1 | Purpose of the project | – | Demo/reference | Correct, explainable numbers over automation | – |
@@ -89,7 +93,17 @@ always asked).
 
 ### Round 1 – before building (always ask)
 
-**R1-1 Purpose and audience.** Decides every trade-off that follows.
+**R1-1 Purpose and audience.** Decides every trade-off that follows. Ask three things in this one
+question, and do not accept "an overview" as an answer:
+1. **Which decision does the report change?** Name the action it triggers (reorder stock, drop a
+   product, move budget), not the topic.
+2. **Who takes that decision?** A role or a person, not "management".
+3. **What is compared against?** Previous period, target/budget, other segments, or a benchmark. A
+   number with nothing to compare against does not support a decision.
+
+Write the answer in the first lines of `docs/model-decisions.md` (see the template above), then pick the
+project type below.
+
 - Options: A demo/reference project (static data, explainable numbers) · B template for real client
   projects (reusable, must fail loudly) · C production for one organisation (scheduled refresh, access
   control, monitoring).
