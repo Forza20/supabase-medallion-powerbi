@@ -1,0 +1,25 @@
+/// Supabase session pooler host (Supabase > Connect > Session pooler), port 5432.
+expression PgServer = "aws-0-<region>.pooler.supabase.com" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: b1ea16f1-fbc7-449a-8099-7592b5b5dd43
+	queryGroup: Parameters
+
+	annotation PBI_ResultType = Text
+
+/// Database name (Supabase: postgres).
+expression PgDatabase = "postgres" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: 66353faa-8337-4a17-804a-481e5e6fd136
+	queryGroup: Parameters
+
+	annotation PBI_ResultType = Text
+
+/// Shared connection. Sign in with Database credentials: powerbi_reader.<project-ref>
+expression GoldSource =
+		let
+			Source = PostgreSQL.Database(PgServer, PgDatabase)
+		in
+			Source
+	lineageTag: 136fa462-c196-406a-9ab2-3737627c922f
+	queryGroup: Parameters
+
+	annotation PBI_ResultType = Table
+
