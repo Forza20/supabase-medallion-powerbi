@@ -1,0 +1,32 @@
+relationship f784238b-29f1-480f-87ff-2aac4d5638d9
+	fromColumn: fact_invoices.account_key
+	toColumn: dim_account.account_key
+
+relationship 8a33d981-b94a-42d7-8987-23c9c9a2a529
+	fromColumn: fact_invoices.plan_key
+	toColumn: dim_plan.plan_key
+
+relationship 9fe09ad6-75d4-4db8-9fa7-fc490d3b103f
+	fromColumn: fact_invoices.region_key
+	toColumn: dim_region.region_key
+
+relationship efae0993-326c-44a3-94b2-75ddef34b5e9
+	fromColumn: fact_invoices.invoice_date
+	toColumn: dim_date.date_key
+
+relationship 667e5ecf-4315-4fca-be01-868f1e2c3e75
+	fromColumn: fact_mrr_targets.region_key
+	toColumn: dim_region.region_key
+
+relationship 85358c27-d148-4410-8e5c-c5c3eae46518
+	fromColumn: fact_mrr_targets.month_start
+	toColumn: dim_date.date_key
+
+relationship 99a89ec8-5a70-43a0-b592-546668939c38
+	fromColumn: bridge_account_manager.account_key
+	toColumn: dim_account.account_key
+
+relationship 01a3fdec-bad4-4ceb-89b7-323cf828385b
+	fromColumn: bridge_account_manager.account_manager_key
+	toColumn: dim_account_manager.account_manager_key
+

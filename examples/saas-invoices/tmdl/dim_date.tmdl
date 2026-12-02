@@ -1,0 +1,87 @@
+/// Calendar of whole years covering all invoice and target dates. is_complete_month = 1 when the month lies fully inside the invoice data (decision R3-2).
+table dim_date
+	lineageTag: 4537cee1-81aa-45c7-bb21-5fc3a4fdb42b
+	dataCategory: Time
+
+	column date_key
+		dataType: dateTime
+		isKey
+		formatString: yyyy-mm-dd
+		lineageTag: 4e2a414e-73a7-4608-b1a9-38c9dab42677
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column year
+		dataType: int64
+		formatString: 0
+		lineageTag: e67a5c35-587a-48fa-b1d9-1f8531d04d5d
+		summarizeBy: none
+		sourceColumn: year
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_no
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c4c0f409-d5d7-4192-adda-d88548006551
+		summarizeBy: none
+		sourceColumn: month_no
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_name
+		dataType: string
+		lineageTag: ce4a628e-62e6-4398-871e-daff6f40ddcc
+		summarizeBy: none
+		sourceColumn: month_name
+		sortByColumn: month_no
+
+		annotation SummarizationSetBy = Automatic
+
+	column month_start
+		dataType: dateTime
+		formatString: mmm yyyy
+		lineageTag: 288a0aea-5b17-47ac-934b-7034fa04f4be
+		summarizeBy: none
+		sourceColumn: month_start
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column is_complete_month
+		dataType: int64
+		formatString: 0
+		lineageTag: 629165b4-f895-466a-a8d7-b881d3b10463
+		summarizeBy: none
+		sourceColumn: is_complete_month
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_date = m
+		mode: import
+		queryGroup: Gold
+		source =
+				let
+					Dates = List.RemoveNulls(List.Combine({fact_invoices[invoice_date], fact_mrr_targets[month_start]})),
+					Start = #date(Date.Year(List.Min(Dates)), 1, 1),
+					End = #date(Date.Year(List.Max(Dates)), 12, 31),
+					DayList = List.Dates(Start, Duration.Days(End - Start) + 1, #duration(1, 0, 0, 0)),
+					Base = Table.FromList(DayList, Splitter.SplitByNothing(), type table [date_key = date]),
+					Year = Table.AddColumn(Base, "year", each Date.Year([date_key]), Int64.Type),
+					MonthNo = Table.AddColumn(Year, "month_no", each Date.Month([date_key]), Int64.Type),
+					MonthName = Table.AddColumn(MonthNo, "month_name", each Date.ToText([date_key], [Format = "MMM", Culture = "da-DK"]), type text),
+					MonthStart = Table.AddColumn(MonthName, "month_start", each Date.StartOfMonth([date_key]), type date),
+					DataStart = List.Min(List.RemoveNulls(fact_invoices[invoice_date])),
+					DataEnd = List.Max(List.RemoveNulls(fact_invoices[invoice_date])),
+					Complete = Table.AddColumn(MonthStart, "is_complete_month", each if Date.StartOfMonth([date_key]) >= DataStart and Date.EndOfMonth([date_key]) <= DataEnd then 1 else 0, Int64.Type)
+				in
+					Complete
+
+	annotation PBI_ResultType = Table
+

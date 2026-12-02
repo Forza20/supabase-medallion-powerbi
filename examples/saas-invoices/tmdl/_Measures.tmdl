@@ -1,0 +1,341 @@
+/// All measures. The column is a hidden placeholder required for a calculated table.
+table _Measures
+	lineageTag: 1312c088-5cd9-4d6e-8175-69843262c413
+
+	/// MRR revenue: status Paid or Invoiced with a valid amount (amount_issue = ok). Decisions R2-6 and R3-7.
+	measure Omsætning = CALCULATE ( SUM ( fact_invoices[revenue] ), fact_invoices[is_revenue_status] = TRUE () )
+		formatString: #,0
+		displayFolder: Omsætning
+		lineageTag: c42b8e72-ba08-4b5f-86b1-0e6b5dd7d6da
+
+	/// Revenue on paid invoice lines.
+	measure 'Betalt omsætning' = CALCULATE ( SUM ( fact_invoices[revenue] ), fact_invoices[status] = "Paid" )
+		formatString: #,0
+		displayFolder: Omsætning
+		lineageTag: d8a12e8b-069e-4b7d-a33b-1403bc7c2936
+
+	/// Revenue invoiced but not yet paid (status Invoiced). Part of Omsætning.
+	measure 'Faktureret, ikke betalt' = CALCULATE ( SUM ( fact_invoices[revenue] ), fact_invoices[status] = "Invoiced" )
+		formatString: #,0
+		displayFolder: Omsætning
+		lineageTag: 59dffbc6-792b-42c5-a13f-e1a7908b0faf
+
+	/// Valid amounts on refunded lines. Not revenue.
+	measure 'Refunderet beløb' = CALCULATE ( SUM ( fact_invoices[revenue] ), fact_invoices[status] = "Refunded" )
+		formatString: #,0
+		displayFolder: Omsætning
+		lineageTag: afe85660-807e-46bb-a3df-916e28dcb08f
+
+	/// List value of free-trial lines. Not revenue.
+	measure Trial-værdi = CALCULATE ( SUM ( fact_invoices[revenue] ), fact_invoices[status] = "Trial" )
+		formatString: #,0
+		displayFolder: Omsætning
+		lineageTag: c8600b54-307c-43f6-a0a0-9f43f896cb72
+
+	/// Valid amounts for all statuses incl. Refunded and Trial. A billing value, never label it revenue.
+	measure 'Fakturaværdi (alle statusser)' = SUM ( fact_invoices[revenue] )
+		formatString: #,0
+		displayFolder: Omsætning
+		lineageTag: 0be54751-c8be-4d1f-9341-09c207565ecc
+
+	/// All invoice lines, every status.
+	measure 'Antal fakturalinjer' = COUNTROWS ( fact_invoices )
+		formatString: #,0
+		displayFolder: Fakturalinjer
+		lineageTag: 88254a3b-a521-4697-9311-2bcea45a981a
+
+	/// Paid/Invoiced lines with a valid amount (the lines behind Omsætning).
+	measure 'Antal omsætningslinjer' = CALCULATE ( COUNTROWS ( fact_invoices ), fact_invoices[is_revenue_status] = TRUE (), NOT ISBLANK ( fact_invoices[revenue] ) )
+		formatString: #,0
+		displayFolder: Fakturalinjer
+		lineageTag: 8b06fafc-ad18-4425-8c21-a515f6b9c15a
+
+	/// Share of invoice lines that were refunded.
+	measure 'Refunderingsandel %' = DIVIDE ( CALCULATE ( COUNTROWS ( fact_invoices ), fact_invoices[status] = "Refunded" ), [Antal fakturalinjer] )
+		formatString: 0.0%
+		displayFolder: Fakturalinjer
+		lineageTag: c120f3cc-94a2-4470-96db-4388acc0a87f
+
+	/// Licensed seats on the lines behind Omsætning.
+	measure Pladser = CALCULATE ( SUM ( fact_invoices[seats] ), fact_invoices[is_revenue_status] = TRUE (), NOT ISBLANK ( fact_invoices[revenue] ) )
+		formatString: #,0
+		displayFolder: Fakturalinjer
+		lineageTag: 70feee31-0549-41dc-aedd-7f8ecb8eaa7a
+
+	/// Average monthly price per seat (point-in-time seat_price, decision R2-1).
+	measure 'Gns. pris pr. plads' = DIVIDE ( [Omsætning], [Pladser] )
+		formatString: #,0.00
+		displayFolder: Fakturalinjer
+		lineageTag: 6b7ad4f1-1769-4cfe-95d7-bd5fe97de8fe
+
+	/// Share of invoice lines with automatic renewal.
+	measure 'Auto-fornyelse %' = DIVIDE ( CALCULATE ( COUNTROWS ( fact_invoices ), fact_invoices[is_autorenew] = TRUE () ), [Antal fakturalinjer] )
+		formatString: 0.0%
+		displayFolder: Fakturalinjer
+		lineageTag: 235bb0c3-300b-4bd8-818d-5e2893c8c2bb
+
+	/// Distinct accounts with revenue. Not additive across plans, tiers or regions (decision R3-1).
+	measure 'Kunder med omsætning' = CALCULATE ( DISTINCTCOUNT ( fact_invoices[account_key] ), fact_invoices[is_revenue_status] = TRUE (), NOT ISBLANK ( fact_invoices[revenue] ) )
+		formatString: #,0
+		displayFolder: Kunder
+		lineageTag: be8ff779-b79c-43f0-91ea-fd5fe83c41e1
+
+	/// Distinct accounts with any invoice line. Not additive across breakdowns.
+	measure 'Kunder med fakturalinjer' = DISTINCTCOUNT ( fact_invoices[account_key] )
+		formatString: #,0
+		displayFolder: Kunder
+		lineageTag: 017e54b3-8e42-4db4-9027-188058ab9ea2
+
+	/// Revenue per account with revenue (ARPA) in the filter context.
+	measure 'Gns. omsætning pr. kunde' = DIVIDE ( [Omsætning], [Kunder med omsætning] )
+		formatString: #,0
+		displayFolder: Kunder
+		lineageTag: 1851b5f6-9949-4804-96f0-60d072147856
+
+	/// Revenue in complete months only, for trend visuals (decision R3-2).
+	measure 'Omsætning (hele måneder)' = IF ( MIN ( dim_date[is_complete_month] ) = 1, [Omsætning] )
+		formatString: #,0
+		displayFolder: Tid
+		lineageTag: 5da086c0-b5a0-43ca-aaf5-53e35cabf71e
+
+	/// Last day of the latest complete month with invoice lines (decision R3-3).
+	measure 'Seneste hele måned slut' =
+			VAR _max = CALCULATE ( MAX ( fact_invoices[invoice_date] ), REMOVEFILTERS ( dim_date ) )
+			RETURN
+			    IF ( _max = EOMONTH ( _max, 0 ), _max, EOMONTH ( _max, -1 ) )
+		formatString: yyyy-mm-dd
+		isHidden
+		displayFolder: Tid
+		lineageTag: 3cb8b90f-6aa1-4429-95c8-189aa745af8f
+
+	/// Revenue in the latest complete month.
+	measure 'Omsætning seneste hele måned' =
+			VAR _end = [Seneste hele måned slut]
+			RETURN
+			    CALCULATE ( [Omsætning], REMOVEFILTERS ( dim_date ), dim_date[date_key] > EOMONTH ( _end, -1 ), dim_date[date_key] <= _end )
+		formatString: #,0
+		displayFolder: Tid
+		lineageTag: 3cb3d6d7-8be1-41ba-89a1-dc67c35d8f2e
+
+	/// Revenue in the month before the latest complete month.
+	measure 'Omsætning måneden før' =
+			VAR _end = [Seneste hele måned slut]
+			RETURN
+			    CALCULATE ( [Omsætning], REMOVEFILTERS ( dim_date ), dim_date[date_key] > EOMONTH ( _end, -2 ), dim_date[date_key] <= EOMONTH ( _end, -1 ) )
+		formatString: #,0
+		displayFolder: Tid
+		lineageTag: 7bffe0a5-b974-487e-934e-2cd3aa09741c
+
+	/// Latest complete month vs the month before.
+	measure 'Ændring vs. måneden før %' = DIVIDE ( [Omsætning seneste hele måned] - [Omsætning måneden før], [Omsætning måneden før] )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Tid
+		lineageTag: d8bd47fe-282a-400f-a680-711da5136639
+
+	/// Label of the latest complete month.
+	measure 'Seneste hele måned' = FORMAT ( [Seneste hele måned slut], "mmm yyyy" )
+		displayFolder: Tid
+		lineageTag: dcd58020-cbcd-4605-91bd-694dfd28863b
+
+	/// Revenue year to date.
+	measure 'Omsætning ÅTD' = TOTALYTD ( [Omsætning], dim_date[date_key] )
+		formatString: #,0
+		displayFolder: Tid
+		lineageTag: 15a752fa-2a33-4dc2-a086-61299f17a5e3
+
+	/// Revenue same period last year.
+	measure 'Omsætning sidste år' = CALCULATE ( [Omsætning], SAMEPERIODLASTYEAR ( dim_date[date_key] ) )
+		formatString: #,0
+		displayFolder: Tid
+		lineageTag: 5017977e-1344-4f52-a6ad-ddd23461b795
+
+	/// Monthly MRR target per region; months with an empty target cell have no target.
+	measure MRR-mål = SUM ( fact_mrr_targets[target_amount] )
+		formatString: #,0
+		displayFolder: Mål
+		lineageTag: f1f90964-22ee-45e8-a90f-9e71c0bd2a6d
+
+	/// Revenue in complete months against the MRR target of the same months and regions.
+	measure 'Målopfyldelse %' =
+			VAR _t = [MRR-mål]
+			RETURN
+			    IF ( NOT ISBLANK ( _t ), DIVIDE ( CALCULATE ( [Omsætning], dim_date[is_complete_month] = 1 ), _t ) )
+		formatString: 0.0%
+		displayFolder: Mål
+		lineageTag: 7d9aab42-62b2-4988-a7df-51954fd083a4
+
+	/// Each account's revenue split 1/n over its managers; sums correctly across managers (decision R3-6).
+	measure 'Omsætning fordelt på account manager' =
+			SUMX (
+			    bridge_account_manager,
+			    VAR _a = bridge_account_manager[account_key]
+			    RETURN
+			        bridge_account_manager[allocation] * CALCULATE ( [Omsætning], KEEPFILTERS ( dim_account[account_key] = _a ) )
+			)
+		formatString: #,0
+		displayFolder: Account managers
+		lineageTag: 65267c6b-9efc-4570-99a2-726c096d0c11
+
+	/// Full credit to every manager of an account. Correct per manager; never sum across managers.
+	measure 'Omsætning for managerens kunder' =
+			SUMX (
+			    bridge_account_manager,
+			    VAR _a = bridge_account_manager[account_key]
+			    RETURN
+			        CALCULATE ( [Omsætning], KEEPFILTERS ( dim_account[account_key] = _a ) )
+			)
+		formatString: #,0
+		displayFolder: Account managers
+		lineageTag: cd61c8a2-3a50-49ff-a9a2-edd377606e2b
+
+	/// Invoice lines with an amount anomaly (negative, spike, zero on Paid/Invoiced).
+	measure 'Flagede linjer' = CALCULATE ( COUNTROWS ( fact_invoices ), fact_invoices[amount_issue] <> "ok" )
+		formatString: #,0
+		displayFolder: Datakvalitet
+		lineageTag: 2ef1e574-ebde-4856-98e2-7a3bf2baa068
+
+	/// Expected value (seats x seat_price) of Paid/Invoiced lines excluded from revenue because the amount is flagged.
+	measure 'Udelukket beløb' = CALCULATE ( SUM ( fact_invoices[expected_amount] ), fact_invoices[amount_issue] <> "ok", fact_invoices[is_revenue_status] = TRUE () )
+		formatString: #,0
+		displayFolder: Datakvalitet
+		lineageTag: 1e0a6057-12e9-4c1f-96c4-61ab53c06537
+
+	/// Lines whose invoice date was missing or in the future in the source and was derived (decision R2-2).
+	measure 'Linjer med afledt dato' = CALCULATE ( COUNTROWS ( fact_invoices ), fact_invoices[invoice_date_derived] = TRUE () )
+		formatString: #,0
+		displayFolder: Datakvalitet
+		lineageTag: cb8fc399-6b69-42b9-b109-240c383f771a
+
+	/// Accounts whose region differs between CRM and Billing (CRM wins, decision R2-3).
+	measure 'Kunder med regionskonflikt' = CALCULATE ( COUNTROWS ( dim_account ), dim_account[region_conflict] = TRUE () )
+		formatString: #,0
+		displayFolder: Datakvalitet
+		lineageTag: bc0ca215-fb62-4dba-baff-e2d968607e12
+
+	/// Average revenue per revenue line (KPI 3 fallback: gns. ordreværdi; the model has no cost/profit).
+	measure 'Gns. omsætning pr. linje' = DIVIDE ( [Omsætning], [Antal omsætningslinjer] )
+		formatString: #,0
+		displayFolder: Dashboard
+		lineageTag: 49088a37-f09a-4cac-9948-047022d29062
+
+	/// Monthly card text: month before the latest complete month and change.
+	measure oms_label =
+			VAR cm = [Omsætning seneste hele måned]
+			VAR pm = [Omsætning måneden før]
+			RETURN
+			    "Forrige måned: " & FORMAT ( pm, "#,0" ) & " (" & FORMAT ( DIVIDE ( cm - pm, pm ), "+0.0%;-0.0%;0.0%" ) & ")"
+		displayFolder: Dashboard
+		lineageTag: 58ac6dd6-a1f9-4ca0-b5f8-883533c972cc
+
+	/// Red when revenue in the latest complete month fell vs the month before.
+	measure oms_cm_color = IF ( [Omsætning seneste hele måned] < [Omsætning måneden før], "#D64550", "#252423" )
+		displayFolder: Dashboard
+		lineageTag: 2151c6f1-1926-49e9-9317-ce4309ffc6fb
+
+	/// Revenue lines in the latest complete month.
+	measure linjer_cm =
+			VAR _end = [Seneste hele måned slut]
+			RETURN
+			    CALCULATE ( [Antal omsætningslinjer], REMOVEFILTERS ( dim_date ), dim_date[date_key] > EOMONTH ( _end, -1 ), dim_date[date_key] <= _end )
+		formatString: #,0
+		displayFolder: Dashboard
+		lineageTag: a079fe7b-9517-4b20-a648-c7d7afbc1a50
+
+	/// Revenue lines in the month before the latest complete month.
+	measure linjer_pm =
+			VAR _end = [Seneste hele måned slut]
+			RETURN
+			    CALCULATE ( [Antal omsætningslinjer], REMOVEFILTERS ( dim_date ), dim_date[date_key] > EOMONTH ( _end, -2 ), dim_date[date_key] <= EOMONTH ( _end, -1 ) )
+		formatString: #,0
+		displayFolder: Dashboard
+		lineageTag: 3f380fbb-f376-4fe9-865e-d0ac8dc61a8b
+
+	/// Monthly card text for revenue lines.
+	measure linjer_label =
+			VAR cm = [linjer_cm]
+			VAR pm = [linjer_pm]
+			RETURN
+			    "Forrige måned: " & FORMAT ( pm, "#,0" ) & " (" & FORMAT ( DIVIDE ( cm - pm, pm ), "+0.0%;-0.0%;0.0%" ) & ")"
+		displayFolder: Dashboard
+		lineageTag: 55170f3c-b033-4647-9a45-2563a890968a
+
+	/// Red when revenue lines fell.
+	measure linjer_cm_color = IF ( [linjer_cm] < [linjer_pm], "#D64550", "#252423" )
+		displayFolder: Dashboard
+		lineageTag: ebb980fb-9e10-4347-9a6d-0e95016c8c8b
+
+	/// Revenue lines in complete months only (sparkline).
+	measure linjer_spark = IF ( MIN ( dim_date[is_complete_month] ) = 1, [Antal omsætningslinjer] )
+		formatString: #,0
+		displayFolder: Dashboard
+		lineageTag: df7ebfb8-88df-46aa-8b6f-783fc165bb7c
+
+	/// Refunded amount in the latest complete month.
+	measure refund_cm =
+			VAR _end = [Seneste hele måned slut]
+			RETURN
+			    CALCULATE ( [Refunderet beløb], REMOVEFILTERS ( dim_date ), dim_date[date_key] > EOMONTH ( _end, -1 ), dim_date[date_key] <= _end )
+		formatString: #,0
+		displayFolder: Dashboard
+		lineageTag: c0a34654-64c3-4332-8446-7d861e69b225
+
+	/// Refunded amount in the month before the latest complete month.
+	measure refund_pm =
+			VAR _end = [Seneste hele måned slut]
+			RETURN
+			    CALCULATE ( [Refunderet beløb], REMOVEFILTERS ( dim_date ), dim_date[date_key] > EOMONTH ( _end, -2 ), dim_date[date_key] <= EOMONTH ( _end, -1 ) )
+		formatString: #,0
+		displayFolder: Dashboard
+		lineageTag: c8b30d1e-9190-41d0-83c2-3661b3730f26
+
+	/// Monthly card text for refunded amount.
+	measure refund_label =
+			VAR cm = [refund_cm]
+			VAR pm = [refund_pm]
+			RETURN
+			    "Forrige måned: " & FORMAT ( pm, "#,0" ) & " (" & FORMAT ( DIVIDE ( cm - pm, pm ), "+0.0%;-0.0%;0.0%" ) & ")"
+		displayFolder: Dashboard
+		lineageTag: 5f20016b-8c6e-4c95-b1be-9844a48c7714
+
+	/// Lower is better: red when refunds rose.
+	measure refund_cm_color = IF ( [refund_cm] > [refund_pm], "#D64550", "#252423" )
+		displayFolder: Dashboard
+		lineageTag: 097fe74f-6330-472d-93d1-8b7fe7755c65
+
+	/// Refunded amount in complete months only (sparkline).
+	measure refund_spark = IF ( MIN ( dim_date[is_complete_month] ) = 1, [Refunderet beløb] )
+		formatString: #,0
+		displayFolder: Dashboard
+		lineageTag: c333db93-8b61-4840-9030-4048dfb9ed8d
+
+	/// Plan tier with the most revenue lines.
+	measure top_plan_tier =
+			VAR Items = FILTER ( VALUES ( dim_plan[plan_tier] ), NOT ISBLANK ( dim_plan[plan_tier] ) )
+			VAR Top1 = TOPN ( 1, Items, [Antal omsætningslinjer], DESC )
+			RETURN
+			    CONCATENATEX ( Top1, dim_plan[plan_tier], ", " )
+		displayFolder: Dashboard
+		lineageTag: 0bb1f004-9ba4-4a28-872a-4f526ef08bfd
+
+	/// Region with the highest revenue.
+	measure top_region =
+			VAR Items = FILTER ( VALUES ( dim_region[region_name] ), NOT ISBLANK ( dim_region[region_name] ) )
+			VAR Top1 = TOPN ( 1, Items, [Omsætning], DESC )
+			RETURN
+			    CONCATENATEX ( Top1, dim_region[region_name], ", " )
+		displayFolder: Dashboard
+		lineageTag: 78f16b0b-9eb8-4fae-811a-beef546234fa
+
+	column Placeholder
+		isHidden
+		lineageTag: 135dd553-b9f3-4122-b37c-2b5aae73bdea
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Placeholder]
+
+		annotation SummarizationSetBy = Automatic
+
+	partition _Measures = calculated
+		mode: import
+		source = ROW ( "Placeholder", BLANK () )
+

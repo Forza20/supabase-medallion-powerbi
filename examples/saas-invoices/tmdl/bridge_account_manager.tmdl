@@ -1,0 +1,48 @@
+/// Account to account manager (many-to-many). allocation = 1 / managers per account (decision R3-6).
+table bridge_account_manager
+	lineageTag: a48720c1-3cd5-43a4-bea8-08738d6e4f1e
+
+	column account_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 1765f5e4-9144-496a-bdec-a5d8300ceb9a
+		summarizeBy: none
+		sourceColumn: account_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column account_manager_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: fb3054e5-d45f-40b7-836f-e3fdf7037d0b
+		summarizeBy: none
+		sourceColumn: account_manager_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column allocation
+		dataType: double
+		isHidden
+		formatString: 0.00000
+		lineageTag: 818c0029-e486-4895-834d-73b6ee5762cc
+		summarizeBy: none
+		sourceColumn: allocation
+
+		annotation SummarizationSetBy = Automatic
+
+	partition bridge_account_manager = m
+		mode: import
+		queryGroup: Gold
+		source =
+				let
+					Source = GoldSource,
+					Data = Source{[Schema = "saas_gold", Item = "bridge_account_manager"]}[Data],
+					Selected = Table.SelectColumns(Data, {"account_key", "account_manager_key", "allocation"}),
+					Typed = Table.TransformColumnTypes(Selected, {{"account_key", Int64.Type}, {"account_manager_key", Int64.Type}, {"allocation", type number}})
+				in
+					Typed
+
+	annotation PBI_ResultType = Table
+

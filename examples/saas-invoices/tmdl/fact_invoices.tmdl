@@ -1,0 +1,165 @@
+/// One row per invoice line (MRR line). revenue = amount when amount_issue = ok; revenue measures count status Paid and Invoiced (decision R3-7).
+table fact_invoices
+	lineageTag: 714211aa-8495-402c-bb53-0887b8942b78
+
+	column invoice_id
+		dataType: string
+		lineageTag: a2748512-c54e-4853-98fe-28d3fc43e249
+		summarizeBy: none
+		sourceColumn: invoice_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column invoice_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 5eef16e0-4fdc-432b-aca8-d46dd3e29c8e
+		summarizeBy: none
+		sourceColumn: invoice_date
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column invoice_date_status
+		dataType: string
+		lineageTag: 616f0364-2e33-4ebf-8251-40870cc61449
+		summarizeBy: none
+		sourceColumn: invoice_date_status
+
+		annotation SummarizationSetBy = Automatic
+
+	column invoice_date_derived
+		dataType: boolean
+		lineageTag: 2aa66f40-c037-4cf4-b221-45f32205dfa3
+		summarizeBy: none
+		sourceColumn: invoice_date_derived
+
+		annotation SummarizationSetBy = Automatic
+
+	column account_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 163581aa-9f27-4742-865a-06e823a30d9d
+		summarizeBy: none
+		sourceColumn: account_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column plan_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 01c8c01c-58e8-420f-b172-caae32c748d4
+		summarizeBy: none
+		sourceColumn: plan_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column region_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 6268a2b8-c104-4bec-86c5-460d1defa82e
+		summarizeBy: none
+		sourceColumn: region_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column status
+		dataType: string
+		lineageTag: cc222eda-181f-42ef-bdc2-23bbf3abd429
+		summarizeBy: none
+		sourceColumn: status
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_revenue_status
+		dataType: boolean
+		lineageTag: 15ba1026-4fa0-4b91-b875-2b10242c6584
+		summarizeBy: none
+		sourceColumn: is_revenue_status
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_autorenew
+		dataType: boolean
+		lineageTag: 9fb5a419-4532-49df-b891-eef8659397ff
+		summarizeBy: none
+		sourceColumn: is_autorenew
+
+		annotation SummarizationSetBy = Automatic
+
+	column seats
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 979b862a-983c-4452-886d-006e52629007
+		summarizeBy: none
+		sourceColumn: seats
+
+		annotation SummarizationSetBy = Automatic
+
+	column seat_price
+		dataType: decimal
+		isHidden
+		formatString: #,0.00
+		lineageTag: 128c4dfd-c62a-4a4a-9c68-40a8fe2201e6
+		summarizeBy: none
+		sourceColumn: seat_price
+
+		annotation SummarizationSetBy = Automatic
+
+	column expected_amount
+		dataType: decimal
+		isHidden
+		formatString: #,0.00
+		lineageTag: 73122acd-5f5a-40c3-9b18-cdf37d2d228a
+		summarizeBy: none
+		sourceColumn: expected_amount
+
+		annotation SummarizationSetBy = Automatic
+
+	column amount
+		dataType: decimal
+		isHidden
+		formatString: #,0.00
+		lineageTag: 6a8ba7f0-026c-4e10-b192-d6e43ce39446
+		summarizeBy: none
+		sourceColumn: amount
+
+		annotation SummarizationSetBy = Automatic
+
+	column amount_issue
+		dataType: string
+		lineageTag: 9ef7dd37-c16f-4847-beb9-908d58c1e906
+		summarizeBy: none
+		sourceColumn: amount_issue
+
+		annotation SummarizationSetBy = Automatic
+
+	column revenue
+		dataType: decimal
+		isHidden
+		formatString: #,0.00
+		lineageTag: 6ac7a55a-d7e4-48fc-96df-dec55232455b
+		summarizeBy: none
+		sourceColumn: revenue
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_invoices = m
+		mode: import
+		queryGroup: Gold
+		source =
+				let
+					Source = GoldSource,
+					Data = Source{[Schema = "saas_gold", Item = "fact_invoices"]}[Data],
+					Selected = Table.SelectColumns(Data, {"invoice_id", "invoice_date", "invoice_date_status", "invoice_date_derived", "account_key", "plan_key", "region_key", "status", "is_revenue_status", "is_autorenew", "seats", "seat_price", "expected_amount", "amount", "amount_issue", "revenue"}),
+					Typed = Table.TransformColumnTypes(Selected, {{"invoice_id", type text}, {"invoice_date", type date}, {"invoice_date_status", type text}, {"invoice_date_derived", type logical}, {"account_key", Int64.Type}, {"plan_key", Int64.Type}, {"region_key", Int64.Type}, {"status", type text}, {"is_revenue_status", type logical}, {"is_autorenew", type logical}, {"seats", Int64.Type}, {"seat_price", Currency.Type}, {"expected_amount", Currency.Type}, {"amount", Currency.Type}, {"amount_issue", type text}, {"revenue", Currency.Type}})
+				in
+					Typed
+
+	annotation PBI_ResultType = Table
+

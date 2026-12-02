@@ -43,6 +43,11 @@ Tick these off in order; each line is one phase below.
 The reference files are long. Read only the section a phase points to (search for its heading),
 not the whole file.
 
+`examples/` holds one finished, scored build (SaaS invoices, 20,000 rows, 10 error types). Read it
+only when a phase leaves you unsure how to write something. Then open `examples/README.md` and read
+only the one file it names for that phase or decision ID. Never read the whole folder. Never copy
+numbers, thresholds or schema names; measure your own data.
+
 ## Working with the user: the decision interview
 
 The mechanics below are the same for every dataset; the decisions are not. Whether margin uses
@@ -375,3 +380,5 @@ tiles, full disks). Two general rules:
 - `references/troubleshooting.md` – error → cause → fix.
 - `references/overview.md` + `references/overview-template.html` – the hand-over overview page (Phase 9):
   what each gate means, the JSON keys, where every number comes from.
+- `examples/README.md` – index of one scored example build (SQL, TMDL, decision log) by phase and
+  decision ID. Read one file at a time, only when unsure.
