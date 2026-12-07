@@ -245,7 +245,8 @@ begin
            case upper(trim(cst_gndr))           when 'F' then 'Female' when 'M' then 'Male'    else 'n/a' end,
            cst_create_date
     from (
-        select *, row_number() over (partition by cst_id order by cst_create_date desc) as rn
+        select cst_id, cst_key, cst_firstname, cst_lastname, cst_marital_status, cst_gndr, cst_create_date,
+               row_number() over (partition by cst_id order by cst_create_date desc) as rn
         from bronze.crm_customers
         where cst_id is not null
     ) t
@@ -364,7 +365,10 @@ from (
   from parsed_orders p
 ) s;
 
-insert into silver.orders select ... from silver.stg_orders where rn = 1;
+insert into silver.orders (source_line, order_no, order_date, ship_date, quantity, amount,
+                           order_date_status, amount_issue)
+select source_line, order_no, order_date, ship_date, quantity, amount, order_date_status, amount_issue
+from silver.stg_orders where rn = 1;
 
 -- Keep the evidence: one row per removed version and why it differed
 insert into silver.order_duplicates_removed (source_line, order_no, kept_source_line, duplicate_type)
@@ -597,8 +601,8 @@ create table if not exists gold.bridge_customer_rep (
     primary key (customer_key, rep_key)
 );
 
-insert into gold.bridge_customer_rep
-select c.customer_key, r.rep_key, 1.0 / count(*) over (partition by c.customer_key)
+insert into gold.bridge_customer_rep (customer_key, rep_key, allocation)
+select c.customer_key, r.rep_key, 1.0 / count(*) over (partition by c.customer_key) as allocation
 from (select distinct customer_no, rep_no from silver.customer_rep) b     -- the source had duplicate pairs
 join gold.dim_customer c on c.customer_no = b.customer_no
 join gold.dim_rep      r on r.rep_no      = b.rep_no;
