@@ -299,6 +299,8 @@ A PBIP project is text, which makes it reviewable and diffable. Structure and te
 - Write `///` descriptions **in the report language** (the language of page titles and measure
   names). They show as tooltips in the field list, so English text in a Danish report looks unfinished.
   The templates are in English; translate the descriptions when you copy them.
+- Every object needs a unique `lineageTag` (GUID). Generate them; never copy them between objects.
+- A measure-only table needs a calculated partition and one hidden column (template provided).
 
 ### Validating the model without Desktop
 
@@ -308,8 +310,6 @@ means the model parses (tabs, quoting, references). After adding objects through
 `ExportToTmdlFolder` and reconnect to confirm it still loads. **DAX queries do not run offline** – they
 need a running Power BI Desktop with the model open. Without Desktop, compare expected totals from SQL
 with the user's card or table visual instead.
-- Every object needs a unique `lineageTag` (GUID). Generate them; never copy them between objects.
-- A measure-only table needs a calculated partition and one hidden column (template provided).
 
 ## Phase 8 – The report
 
