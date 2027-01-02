@@ -235,7 +235,7 @@ Then run **interview Round 3** on the gold data, before any visual is built: do 
 counts add up to the total, are the first and last periods complete (and is the last one plausible,
 not a truncated extract), what counts as the "current" month, which units to show, and which requested
 KPIs the data cannot support, **which statuses count as revenue** (Cancelled and Returned orders often
-carry an amount), and how many-to-many attributions are credited.
+carry an amount), how many-to-many attributions are credited, and how each headline KPI is defined (R3-8).
 
 ## Phase 5 – Security for Power BI
 
