@@ -137,6 +137,9 @@ https://dbdiagram.io is a quick way to show it.
      token table and verify both are gone. Bronze keeps a `raw_lines` table; a procedure splits it into
      the per-file tables, so the load can be replayed without uploading again.
 
+4. Log each file in `bronze.load_log`: file name, SHA-256 of the source file, row count and load time
+   (template: *Load log*). It proves which version of a file a number came from.
+
 Do not clean data in bronze. Bronze is the replayable copy of the source; cleaning there destroys the
 evidence you need when a number looks wrong later.
 
@@ -205,6 +208,8 @@ Run checks that return **0 on success** so a glance tells you the state (templat
 - Duplicate / NULL keys in every dimension; orphaned fact rows (fact key not found in dimension).
 - Business rules (sales = quantity × price, order date ≤ ship date, no negative cost).
 - Distinct values of every standardised column (to spot a variant you missed).
+- Every file is in `bronze.load_log` with the current row count, and the data is fresh enough for the agreed
+  cadence (template: *Load log and freshness*). Freshness is `INFO` for a one-off load.
 
 Compute every expected value **on the same layer the test reads**. A count taken from the raw files
 ("2,015 orphan rows") will not match gold after deduplication (1,965 orders) – the test fails although
@@ -344,7 +349,7 @@ ref, pooler host or `<role>.<project-ref>` user names; who holds the password; w
 Then finish with:
 
 1. Expected row counts and key totals (so the user can verify a refresh), and the decision log.
-2. Refresh procedure: load new CSVs into bronze → `call silver.load_silver(); call gold.load_gold();`
+2. Refresh procedure: load new CSVs into bronze and log them in `bronze.load_log` → `call silver.load_silver(); call gold.load_gold();`
    → Refresh in Power BI. Offer `pg_cron` for scheduled loads (template in the SQL reference).
 3. Commit migrations, tests and the PBIP to Git; make sure `.pbi/localSettings.json` and
    `.pbi/cache.abf` are git-ignored and no password is in any file.

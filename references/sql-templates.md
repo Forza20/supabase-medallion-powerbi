@@ -7,14 +7,14 @@ with the user's sources. Every block is safe to rerun.
 1. Schemas
 2. Bronze tables
 3. Loading bronze
-   - psql · Table Editor · Loading without psql (token-protected RPC + curl) · Row-count check
+   - psql · Table Editor · Loading without psql (token-protected RPC + curl) · Row-count check · Load log
 4. Silver procedure
    - Parsing helpers · Flag amount anomalies · Dedupe by quality score · Unpivot wide files
 5. Gold star schema + load procedure
    - Point-in-time value (e.g. unit cost at the order date)
    - Derived date with flag
    - Inferred members · Bridge with allocation
-6. Quality checks (incl. source-conflict info check)
+6. Quality checks (incl. source-conflict info check, load log and freshness)
 7. Security (read-only role, RLS)
 8. Scheduling with pg_cron
 
@@ -216,6 +216,29 @@ select table_name,
 from information_schema.tables
 where table_schema in ('bronze', 'silver', 'gold')
 order by table_schema, table_name;
+```
+
+### Load log (which file is in bronze)
+
+Row counts do not show that the wrong version of a file was loaded. Log the hash of every source file:
+
+```sql
+create table if not exists bronze.load_log (
+    load_id   bigint generated always as identity primary key,
+    file_name text        not null,                       -- path below the source folder, e.g. crm/customers.csv
+    sha256    text        not null check (sha256 ~ '^[0-9a-f]{64}$'),
+    row_count bigint      not null,                       -- rows in the bronze table after the load
+    loaded_at timestamptz not null default now()
+);
+alter table bronze.load_log enable row level security;
+```
+
+After each file, as the table owner (the loader role has no rights on the log). Hash the source file, not a
+staged or converted copy. The log is append only: never truncate it on a reload.
+
+```powershell
+$sha = (Get-FileHash 'C:/data/crm/customers.csv' -Algorithm SHA256).Hash.ToLower()
+& $psql $conn -w -v ON_ERROR_STOP=1 -c "insert into bronze.load_log (file_name, sha256, row_count) select 'crm/customers.csv', '$sha', count(*) from bronze.crm_customers"
 ```
 
 ## 4. Silver procedure
@@ -657,6 +680,35 @@ Two traps when writing checks and summary tables:
 
 A `data_quality` table in gold (one row per rule: rows affected, amount affected, handling) gives the
 report a data-quality page that explains every difference between source and model.
+
+### Load log and freshness
+
+One branch per source file. The first check is always `ERR`. The two freshness checks are `ERR` when the
+project has a scheduled refresh (decision R1-5) and `INFO` for a one-off load or a static dataset. Set the
+limits from the agreed cadence; `1 day` and `7` are examples.
+
+```sql
+with last_load as (
+    select distinct on (file_name) file_name, row_count, loaded_at
+    from bronze.load_log
+    order by file_name, load_id desc
+)
+select 'crm/sales.csv: not logged, or row count changed since the load' as check_name,
+       (not exists (select 1 from last_load l
+                    where l.file_name = 'crm/sales.csv'
+                      and l.row_count = (select count(*) from bronze.crm_sales)))::int as errors
+union all
+select 'crm/sales.csv: load older than the agreed cadence',
+       (not exists (select 1 from last_load l
+                    where l.file_name = 'crm/sales.csv' and l.loaded_at >= now() - interval '1 day'))::int
+union all
+select 'silver sales: newest order_date older than the agreed limit',
+       (coalesce(max(sls_order_dt), date '-infinity') < current_date - 7)::int
+from silver.crm_sales;
+```
+
+A new load with old dates means the source sent the same data again. Compare the last two `sha256` values for
+the file: equal hashes prove it.
 
 ### `docs/quality-results.md` (fixed format)
 
