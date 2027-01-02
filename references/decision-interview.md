@@ -77,11 +77,14 @@ agent session) knows why the numbers are what they are. Template:
 **Who decides:** <role or person>
 **Compared against:** <previous period / target / segments / benchmark>
 
-| # | Decision | Evidence | Choice | Consequence | Implemented |
-|---|---|---|---|---|---|
-| R1-1 | Purpose of the project | – | Demo/reference | Correct, explainable numbers over automation | – |
-| R2-1 | Cost for margin | 77 products changed cost; 19,054 of 60,398 lines | Point-in-time cost on fact | Margin 39.8% → 43.0% | yes, migration 0007 |
+| # | Decision | Evidence | Choice | Rejected | Consequence | Migration to undo | Implemented |
+|---|---|---|---|---|---|---|---|
+| R1-1 | Purpose of the project | – | Demo/reference | Template for client work | Correct, explainable numbers over automation | no | – |
+| R2-1 | Cost for margin | 77 products changed cost; 19,054 of 60,398 lines | Point-in-time cost on fact | Current cost (misstates old margins) | Margin 39.8% → 43.0% | yes: fact rebuild | yes, migration 0007 |
 ```
+
+- **Rejected:** the options not chosen, with the reason in a few words. Write `none` if there was no real alternative.
+- **Migration to undo:** `yes` with what has to be rebuilt, or `no`. Review the `yes` rows first.
 
 Mention the log in the hand-over and in the user guide.
 

@@ -10,6 +10,9 @@ Migrations: `sql/01_bronze.sql` … `sql/03_gold.sql`. Tests: `sql/quality_check
 
 ## Summary
 
+This build is from before the template got the columns `Rejected` and `Migration to undo`. Use the template in
+`references/decision-interview.md` for the columns; where options were rejected, they are under Details here.
+
 | # | Decision | Evidence | Choice | Consequence | Implemented |
 |---|---|---|---|---|---|
 | R1-1 | Purpose and audience | Static generated test dataset, no refresh requirement | **A – demo/test** (fixed) | Correct, explainable numbers over automation | – |
