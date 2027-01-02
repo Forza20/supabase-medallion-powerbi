@@ -279,6 +279,24 @@ have (returns, targets, profit without cost).
   In a hotel test dataset, misclassifying "Confirmed" moved revenue by 21.6 million.
 - Log the mapping as a table: `| Status | Definition (source) | Class | Rows | Amount |`.
 
+**R3-8 Definition of each headline KPI.** "Active customer", "margin" or "churn" can be calculated in
+several correct ways. Without an approved definition, nobody can explain or reconcile the number.
+- Reuse definitions the user has already approved (a planning interview, a brief) without asking again.
+  R3-7 already settles which statuses count as revenue.
+- Detect: for each KPI on the front page, draft a definition from the data: which columns, which rows
+  count, at what point in time. Where two definitions are plausible, calculate both. Example for active
+  customers:
+  ```sql
+  select count(distinct customer_key) as ever_bought,
+         count(distinct customer_key) filter (
+           where order_date > (select max(order_date) from gold.fact_sales) - interval '12 months') as last_12_months
+  from gold.fact_sales;
+  ```
+- Options: A the drafted definition · B the alternative, with its number · C the user's own wording.
+- Recommend the definition that fits the decision in R1-1. Ask about all headline KPIs in one question.
+- Log as a table in `docs/model-decisions.md`: `| KPI | Definition | Included | Excluded | Measure |`. Use
+  the same wording in the measure's `///` description, in the report language.
+
 ### Round 4 – before hand-over
 
 **R4-1 Repository visibility and identifiers.** Project ref, pooler host and user names are not secrets
